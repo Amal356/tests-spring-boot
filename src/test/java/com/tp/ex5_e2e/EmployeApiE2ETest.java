@@ -20,6 +20,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Prérequis : Docker doit être installé et démarré sur la machine.
  * Le conteneur PostgreSQL démarre automatiquement avant les tests
  * et est détruit automatiquement après.
+ *
+ * Scénarios couverts :
+ *  - Étape 2 : créer un employé (POST) puis le récupérer (GET) → 201 + 200
+ *  - Étape 3 : créer un employé, le supprimer (DELETE), vérifier 404
  */
 class EmployeApiE2ETest extends AbstractIntegrationTest {
 

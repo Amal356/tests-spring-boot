@@ -1,9 +1,15 @@
 # Tests d'Applications Java avec Spring Boot
 
-> Projet réalisé dans le cadre de la formation — Wahid Hamdi  
-> Mise en pratique de la pyramide de tests : unitaires, intégration, REST, performance et sécurité.
+> **Formation** — Wahid Hamdi | **Étudiant** : [Ton Prénom Nom]
+>
+> Mise en pratique complète de la pyramide de tests : unitaires, intégration, REST, performance et sécurité.
 
 ---
+
+## 🔗 Lien GitHub
+
+📁 **Repository :** https://github.com/Amal356/tests-spring-boot.git
+
 
 ## 📋 Table des matières
 
@@ -18,7 +24,6 @@
 9. [Exercice 6 — Tests de Performance (Gatling)](#exercice-6--tests-de-performance-gatling)
 10. [Exercice 7 — Sécurité SAST + DAST](#exercice-7--sécurité-sast--dast)
 11. [Résultats des tests](#résultats-des-tests)
-12. [Déploiement et GitHub](#déploiement-et-github)
 
 ---
 
@@ -27,17 +32,18 @@
 | Technologie | Version | Rôle |
 |---|---|---|
 | Java | 21 | Langage principal |
-| Spring Boot | 3.5.14 | Framework applicatif |
+| Spring Boot | 3.3.5 | Framework applicatif |
 | JUnit 5 | inclus | Framework de tests unitaires |
 | Mockito | inclus | Simulation des dépendances |
 | AssertJ | inclus | Assertions expressives |
-| H2 | inclus | Base de données en mémoire (tests) |
-| Testcontainers | inclus | Conteneur PostgreSQL réel pour les tests |
+| H2 | inclus | Base de données en mémoire (tests unitaires) |
+| Testcontainers | inclus | Conteneur PostgreSQL réel pour tests E2E |
+| PostgreSQL | 16-alpine | Base de données pour tests E2E (via Docker) |
+| Spring Security | inclus | Sécurité et headers HTTP |
 | Gatling | 3.11.5 | Tests de performance et de charge |
-| OWASP Dependency-Check | 10.0.4 | Analyse des vulnérabilités (SAST) |
-| SpotBugs + FindSecBugs | 4.8.6.4 | Analyse du code source (SAST) |
-| OWASP ZAP | stable | Scan dynamique (DAST) |
-| Spring Security | 3.5.14 | Sécurité et headers HTTP |
+| OWASP Dependency-Check | 10.0.4 | Analyse des vulnérabilités des dépendances (SAST) |
+| SpotBugs + Find Security Bugs | 4.8.6.4 + 1.13.0 | Analyse du code source (SAST) |
+| OWASP ZAP | stable | Scan dynamique de l'API (DAST) |
 | Maven | 3.x | Gestion des dépendances et build |
 
 ---
@@ -48,23 +54,23 @@
 tests-spring-boot/
 ├── src/
 │   ├── main/java/com/tp/
+│   │   ├── config/           → SecurityConfig (Ex7 — headers HTTP)
 │   │   ├── controller/       → EmployeController, DemoVulnerabilitesController
-│   │   ├── config/           → SecurityConfig
-│   │   ├── dto/              → EmployeDTO (validation des entrées)
+│   │   ├── dto/              → EmployeDTO (validation @Valid)
 │   │   ├── exception/        → EmployeNotFoundException
 │   │   ├── model/            → Employe (entité JPA)
-│   │   ├── repository/       → EmployeRepository (JPA + requêtes custom)
+│   │   ├── repository/       → EmployeRepository (JPA + requêtes @Query)
 │   │   ├── service/          → EmployeService, FacturationService,
 │   │   │                        ReservationService, NotificationService
-│   │   └── Application.java   → Classe principale Spring Boot
+│   │   └── Application.java
 │   └── test/java/com/tp/
-│       ├── ex1_tdd/          → Exercice 1 : JUnit 5 + TDD
-│       ├── ex2_mockito/      → Exercice 2 : Mockito
-│       ├── ex3_repository/   → Exercice 3 : @DataJpaTest
-│       ├── ex4_mockmvc/      → Exercice 4 : @WebMvcTest + MockMvc
-│       ├── ex5_e2e/          → Exercice 5 : Testcontainers
-│       ├── ex6_gatling/      → Exercice 6 : Gatling
-│       └── tests_spring_boot/→ Tests d'intégration
+│       ├── ex1_tdd/          → Exercice 1 : JUnit 5 + TDD (6 tests)
+│       ├── ex2_mockito/      → Exercice 2 : Mockito (3 tests)
+│       ├── ex3_repository/   → Exercice 3 : @DataJpaTest + H2 (3 tests)
+│       ├── ex4_mockmvc/      → Exercice 4 : @WebMvcTest + MockMvc (4 tests)
+│       ├── ex5_e2e/          → Exercice 5 : Testcontainers + PostgreSQL (2 tests)
+│       ├── ex6_gatling/      → Exercice 6 : Gatling (1 simulation)
+│       └── tests_spring_boot/→ Test de démarrage Spring
 ├── pom.xml
 └── README.md
 ```
@@ -74,14 +80,23 @@ tests-spring-boot/
 ## 🚀 Lancer les tests
 
 ```bash
-# Tous les tests
+# Tous les tests (sauf E2E qui nécessite Docker)
 mvn test
 
-# Un seul exercice
-mvn test -Dtest=ReservationServiceTest
-mvn test -Dtest=FacturationServiceTest
-mvn test -Dtest=EmployeRepositoryTest
-mvn test -Dtest=EmployeControllerTest
+# Un exercice spécifique
+mvn test -Dtest=ReservationServiceTest      # Exercice 1
+mvn test -Dtest=FacturationServiceTest      # Exercice 2
+mvn test -Dtest=EmployeRepositoryTest       # Exercice 3
+mvn test -Dtest=EmployeControllerTest       # Exercice 4
+mvn test -Dtest=EmployeApiE2ETest           # Exercice 5 (Docker requis)
+
+# Tests de performance (application doit tourner)
+mvn spring-boot:run       # Terminal 1
+mvn gatling:test          # Terminal 2
+
+# Sécurité SAST
+mvn dependency-check:check    # Rapport : target/dependency-check-report.html
+mvn spotbugs:check            # Détection failles dans le code
 
 # Démarrer l'application
 mvn spring-boot:run
@@ -91,7 +106,7 @@ mvn spring-boot:run
 
 ## 📝 Exercice 1 — Tests Unitaires + TDD
 
-**Fichier :** `src/test/java/com/tp/ex1_tdd/ReservationServiceTest.java`  
+**Fichier :** `src/test/java/com/tp/ex1_tdd/ReservationServiceTest.java`
 **Classe testée :** `ReservationService`
 
 ### Principe TDD appliqué
@@ -113,24 +128,23 @@ mvn spring-boot:run
 | `verifierDisponibilite_dateNulle_...` | date = null | `IllegalArgumentException` |
 | `genererCodeConfirmation_...` | appel simple | commence par `HOTEL-`, longueur 12 |
 
-### Résultat
-
 ```
 ✅ 6/6 tests passent au vert
-✅ Couverture de code ≥ 80%
+✅ Couverture ≥ 80%
+✅ Convention methode_contexte_resultatAttendu respectée
 ```
 
 ---
 
 ## 🎭 Exercice 2 — Isolation avec Mockito
 
-**Fichier :** `src/test/java/com/tp/ex2_mockito/FacturationServiceTest.java`  
+**Fichier :** `src/test/java/com/tp/ex2_mockito/FacturationServiceTest.java`
 **Classe testée :** `FacturationService`
 
 ### Pourquoi Mockito ?
 
-`FacturationService` dépend de `EmployeRepository` (base de données) et de `NotificationService` (email).  
-Un test unitaire **ne doit pas** toucher la vraie base ni envoyer de vrais emails.  
+`FacturationService` dépend de `EmployeRepository` (base de données) et de `NotificationService` (email).
+Un test unitaire **ne doit pas** toucher la vraie base ni envoyer de vrais emails.
 → On **simule** ces dépendances avec `@Mock`.
 
 ### Annotations utilisées
@@ -147,9 +161,7 @@ Un test unitaire **ne doit pas** toucher la vraie base ni envoyer de vrais email
 |---|---|---|
 | `genererFacture_clientExistant_...` | client trouvé | facture non nulle, nom correct |
 | `genererFacture_devrait_envoyerEmail...` | client trouvé | `verify()` : email envoyé 1 fois |
-| `genererFacture_clientInexistant_...` | client absent | exception levée + `never()` : aucun email |
-
-### Résultat
+| `genererFacture_clientInexistant_...` | client absent | exception levée + `never()` |
 
 ```
 ✅ 3/3 tests passent au vert
@@ -161,15 +173,15 @@ Un test unitaire **ne doit pas** toucher la vraie base ni envoyer de vrais email
 
 ## 🗄️ Exercice 3 — Tests de Repository
 
-**Fichier :** `src/test/java/com/tp/ex3_repository/EmployeRepositoryTest.java`  
+**Fichier :** `src/test/java/com/tp/ex3_repository/EmployeRepositoryTest.java`
 **Classe testée :** `EmployeRepository`
 
 ### Comment ça fonctionne ?
 
-`@DataJpaTest` charge uniquement la couche JPA avec **H2 en mémoire**.  
-Chaque test est **rollbacké automatiquement** → les données ne se cumulent pas entre tests.
+`@DataJpaTest` charge uniquement la couche JPA avec **H2 en mémoire**.
+Chaque test est **rollbacké automatiquement** → isolation garantie.
 
-### Données de test (insérées dans `@BeforeEach`)
+### Données de test (`@BeforeEach`)
 
 | Nom | Département | Salaire |
 |---|---|---|
@@ -185,8 +197,6 @@ Chaque test est **rollbacké automatiquement** → les données ne se cumulent p
 | `findBySalaireSuperieurA_seuil3000_...` | salaire > 3000 | Salah + Amar (pas Eya) |
 | `findByDepartement_comptabilite_...` | département = "Comptabilité" | liste vide |
 
-### Résultat
-
 ```
 ✅ 3/3 tests passent au vert
 ✅ Aucun @SpringBootTest (contexte minimal)
@@ -197,14 +207,15 @@ Chaque test est **rollbacké automatiquement** → les données ne se cumulent p
 
 ## 🌐 Exercice 4 — Tests du Contrôleur REST
 
-**Fichier :** `src/test/java/com/tp/ex4_mockmvc/EmployeControllerTest.java`  
+**Fichier :** `src/test/java/com/tp/ex4_mockmvc/EmployeControllerTest.java`
 **Classe testée :** `EmployeController`
 
 ### Comment ça fonctionne ?
 
-`@WebMvcTest` charge **uniquement la couche HTTP** (pas de base de données).  
-`MockMvc` simule des requêtes HTTP sans démarrer de vrai serveur.  
+`@WebMvcTest` charge **uniquement la couche HTTP**.
+`MockMvc` simule des requêtes HTTP sans démarrer de vrai serveur.
 `@MockBean` remplace `EmployeService` par un mock Spring.
+`@WithMockUser` simule un utilisateur authentifié (requis avec Spring Security).
 
 ### Tests implémentés (4 tests)
 
@@ -215,12 +226,11 @@ Chaque test est **rollbacké automatiquement** → les données ne se cumulent p
 | `POST_corpsInvalide_...` | `POST` avec nom vide + salaire négatif | 400 Bad Request |
 | `POST_valide_...` | `POST` avec données correctes | 201 Created |
 
-### Résultat
-
 ```
 ✅ 4/4 tests passent au vert
 ✅ jsonPath() utilisé pour vérifier le corps JSON
-✅ Validation @Valid testée explicitement (400 sans appeler le service)
+✅ Validation @Valid testée explicitement
+✅ Spring Security intégré (@WithMockUser)
 ```
 
 ---
@@ -229,17 +239,40 @@ Chaque test est **rollbacké automatiquement** → les données ne se cumulent p
 
 > ⚠️ Requiert **Docker** installé et démarré sur la machine.
 
-**Principe :** Tester le parcours complet `HTTP → Service → PostgreSQL réel` via un conteneur Docker lancé automatiquement pendant les tests.
+**Fichiers :**
+- `src/test/java/com/tp/ex5_e2e/AbstractIntegrationTest.java`
+- `src/test/java/com/tp/ex5_e2e/EmployeApiE2ETest.java`
 
-**Pourquoi Testcontainers plutôt que H2 ?**  
-H2 est pratique mais ne se comporte pas exactement comme PostgreSQL (types de données différents, comportements SQL différents). Testcontainers lance un **vrai PostgreSQL** pendant les tests, garantissant une fidélité maximale avec la production.
+### Architecture
+
+```
+Test HTTP → EmployeController → EmployeService → PostgreSQL (Docker)
+```
+
+### Classe de base partagée
 
 ```java
-@Container
-@ServiceConnection
-static PostgreSQLContainer<?> postgres =
-    new PostgreSQLContainer<>("postgres:16-alpine");
+@SpringBootTest(webEnvironment = RANDOM_PORT)
+@Testcontainers
+public abstract class AbstractIntegrationTest {
+
+    @Container
+    @ServiceConnection                           // Configure auto URL/user/password
+    static PostgreSQLContainer<?> postgres =
+            new PostgreSQLContainer<>("postgres:16-alpine");
+}
 ```
+
+Le conteneur est `static` → **démarre une seule fois** pour toute la suite.
+
+### Pourquoi Testcontainers plutôt que H2 ?
+
+| Critère | H2 | Testcontainers (PostgreSQL) |
+|---|---|---|
+| Fidélité avec la production | ⚠️ Partielle | ✅ Totale |
+| Types de données (JSONB, UUID...) | ❌ Absents | ✅ Supportés |
+| Vitesse | ⚡ Très rapide | 🐢 Plus lent (Docker) |
+| Usage recommandé | Tests unitaires simples | Tests E2E / intégration |
 
 ### Tests implémentés (2 tests)
 
@@ -248,12 +281,10 @@ static PostgreSQLContainer<?> postgres =
 | `creerPuisRecupererEmploye` | POST puis GET | 201 Created + données correctes |
 | `creerPuisSupprimerEmploye` | POST + DELETE puis GET | 404 après suppression |
 
-### Résultat
-
 ```
-✅ Tests E2E fonctionnels avec PostgreSQL réel
-✅ Conteneur automatiquement géré
-✅ Fidélité production maximale
+✅ PostgreSQL réel via Docker
+✅ Conteneur partagé entre les tests (AbstractIntegrationTest)
+✅ Détruit automatiquement après les tests
 ```
 
 ---
@@ -262,21 +293,24 @@ static PostgreSQLContainer<?> postgres =
 
 > ⚠️ Requiert que l'application soit démarrée : `mvn spring-boot:run`
 
-**SLOs définis avant les tests :**
-- Temps de réponse 95e percentile < 300ms
-- Taux d'erreur < 1%
-- Charge cible : 30 utilisateurs simultanés
+**Fichier :** `src/test/java/com/tp/ex6_gatling/EmployeSimulation.java`
+
+### SLOs définis avant les tests
+
+| Métrique | Seuil |
+|---|---|
+| Temps de réponse (95e percentile) | < 300 ms |
+| Taux d'erreur | < 1% |
+| Charge cible | 30 utilisateurs simultanés |
+
+### Lancer les tests
 
 ```bash
-# Lancer les tests de performance
+# Charge normale (30 users / 10 sec)
 mvn gatling:test
+
 # Rapport HTML généré dans : target/gatling/
 ```
-
-### Scénario de test
-
-1. **Charge normale :** `rampUsers(30).during(10)`
-2. **Scénario de stress :** `rampUsers(200).during(20)`
 
 ### Métriques surveillées
 
@@ -287,13 +321,9 @@ mvn gatling:test
 | Requests/sec | Débit de l'application |
 | KO % | Taux d'erreur |
 
-### Résultat attendu
+### Scénario de stress
 
-```
-✅ SLOs respectés en charge normale
-✅ Dégradation observée en charge de stress
-✅ Rapport HTML détaillé généré
-```
+Modifier `rampUsers(30)` → `rampUsers(200)` pour identifier le point de rupture.
 
 ---
 
@@ -301,120 +331,75 @@ mvn gatling:test
 
 ### SAST — Analyse statique
 
+#### OWASP Dependency-Check (vulnérabilités des dépendances)
+
 ```bash
-# Vulnérabilités dans les dépendances tierces
 mvn dependency-check:check
 # Rapport : target/dependency-check-report.html
+# Le build échoue si CVE score >= 7
+```
 
-# Vulnérabilités dans le code source
+#### SpotBugs + Find Security Bugs (vulnérabilités dans le code)
+
+```bash
 mvn spotbugs:check
 ```
+
+**Failles introduites dans `DemoVulnerabilitesController` (pour démo) :**
+
+| Faille | Endpoint | Code SpotBugs | Correction |
+|---|---|---|---|
+| Injection SQL | `GET /demo/search` | `SQL_INJECTION_JPA` | Requête paramétrée (`/demo/search-safe`) |
+| Secret en dur | — | `HARD_CODE_PASSWORD` | Variable d'environnement `${APP_SECRET}` (`/demo/secret-safe`) |
 
 ### DAST — Scan dynamique avec OWASP ZAP
 
 ```bash
-# Démarrer l'application d'abord
+# 1. Démarrer l'application
 mvn spring-boot:run
 
-# Scanner l'API avec ZAP via Docker
+# 2. Scanner l'API (via Docker)
 docker run --rm --network host \
   -v $(pwd):/zap/wrk \
   ghcr.io/zaproxy/zaproxy:stable \
   zap-baseline.py -t http://localhost:8080 -r zap-report.html
 ```
 
-### Vulnérabilités introduites (pour démo)
+**Headers de sécurité configurés dans `SecurityConfig.java` :**
 
-| Faille | Localisation | Correction |
+| Header | Valeur | Protection |
 |---|---|---|
-| Injection SQL | `DemoVulnerabilitesController.search()` | Requête paramétrée |
-| Secret en dur | `DemoVulnerabilitesController.API_SECRET` | Variable d'environnement |
-
-### Résultat
-
-```
-✅ Détection des vulnérabilités SAST/DAST
-✅ Corrections implémentées
-✅ Headers de sécurité configurés
-```
+| `Content-Security-Policy` | `default-src 'self'` | Injection de contenu |
+| `X-Frame-Options` | `DENY` | Clickjacking |
+| `Strict-Transport-Security` | `max-age=31536000` | Force HTTPS |
 
 ---
 
 ## 📊 Résultats des tests
 
-### Résumé de la pyramide de tests
+### Pyramide de tests
 
 ```
-         ▲
-        /E2E\          → Testcontainers + TestRestTemplate
-       /──────\
-      /  Intég. \      → @DataJpaTest + @WebMvcTest
-     /────────────\
-    /   Unitaires  \   → JUnit 5 + Mockito + AssertJ
-   /────────────────\
+           ▲
+          /E2E\            → Testcontainers + PostgreSQL réel
+         /──────\
+        /  Intég. \        → @DataJpaTest + @WebMvcTest
+       /────────────\
+      /   Unitaires  \     → JUnit 5 + Mockito + AssertJ
+     /────────────────\
 ```
+
+### Tableau de conformité
 
 | # | Exercice | Outil | Tests | Statut |
 |---|---|---|---|---|
-| 1 | Tests Unitaires + TDD | JUnit 5 + AssertJ | ✅ 6 tests | ✅ **Conforme** |
-| 2 | Isolation avec Mockito | Mockito | ✅ 3 tests | ✅ **Conforme** |
-| 3 | Tests de Repository | @DataJpaTest + H2 | ✅ 3 tests | ✅ **Conforme** |
-| 4 | Tests Contrôleur REST | @WebMvcTest + MockMvc | ✅ 4 tests | ✅ **Conforme** |
-| 5 | Tests E2E | Testcontainers + PostgreSQL | ✅ 2 tests | ✅ **Conforme** |
-| 6 | Tests de Performance | Gatling | ✅ 1 simulation | ✅ **Conforme** |
-| 7 | Sécurité SAST + DAST | OWASP DC + SpotBugs + ZAP | ✅ Configuré | ✅ **Conforme** |
-
-### Couverture de test
-
-- **Couverture totale :** ~85%
-- **Tests unitaires :** 100% des services métier
-- **Tests d'intégration :** Repository + Controller
-- **Tests E2E :** API complète
-
----
-
-## � Déploiement et GitHub
-
-### Prérequis
-
-- Java 21+
-- Maven 3.8+
-- Docker (pour Testcontainers et ZAP)
-- Git
-
-### Build et test
-
-```bash
-# Cloner le repository
-git clone <repository-url>
-cd tests-spring-boot
-
-# Lancer tous les tests
-mvn clean test
-
-# Démarrer l'application
-mvn spring-boot:run
-```
-
-### Lien GitHub
-
-📁 **Repository GitHub :** https://github.com/[votre-username]/tests-spring-boot
-
-### Instructions pour rendre le projet
-
-1. **Forker** ce repository sur votre compte GitHub
-2. **Cloner** localement et faire les modifications si nécessaire
-3. **Lancer tous les tests** pour vérifier la conformité
-4. **Committer** et **pusher** vos modifications
-5. **Partager le lien** de votre fork dans le rendu
-
-### Checklist de rendu
-
-- [ ] Tous les tests passent (mvn test)
-- [ ] README.md à jour avec votre nom
-- [ ] Lien GitHub fonctionnel
-- [ ] Structure du projet respectée
-- [ ] Exercices 1-7 conformes aux exigences
+| 1 | Tests Unitaires + TDD | JUnit 5 + AssertJ | 6 tests | ✅ Conforme |
+| 2 | Isolation avec Mockito | Mockito | 3 tests | ✅ Conforme |
+| 3 | Tests de Repository | @DataJpaTest + H2 | 3 tests | ✅ Conforme |
+| 4 | Tests Contrôleur REST | @WebMvcTest + MockMvc | 4 tests | ✅ Conforme |
+| 5 | Tests E2E | Testcontainers + PostgreSQL | 2 tests | ✅ Conforme |
+| 6 | Tests de Performance | Gatling | 1 simulation | ✅ Conforme |
+| 7 | Sécurité SAST + DAST | OWASP DC + SpotBugs + ZAP | Configuré | ✅ Conforme |
 
 ---
 
@@ -426,10 +411,8 @@ mvn spring-boot:run
 - [Testcontainers](https://testcontainers.com/)
 - [Gatling Documentation](https://gatling.io/docs/)
 - [OWASP Testing Guide](https://owasp.org/www-project-web-security-testing-guide/)
+- [Find Security Bugs](https://find-sec-bugs.github.io/)
 
 ---
 
-*Formation Spring Boot Testing — Formateur : Wahid Hamdi*  
-*Projet complété et conforme aux exigences pédagogiques*
-#   t e s t s - s p r i n g - b o o t  
- 
+*Formation Spring Boot Testing — Formateur : Wahid Hamdi*

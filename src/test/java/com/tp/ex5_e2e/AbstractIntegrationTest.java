@@ -1,26 +1,39 @@
 package com.tp.ex5_e2e;
 
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * Exercice 5 — Classe de base partagée (Étape 1)
- * 
- * NOTE : Simplifié pour utiliser H2 au lieu de PostgreSQL
- * pour éviter les problèmes de configuration Docker/Testcontainers.
- * 
+ * Exercice 5 — Classe de base partagée pour les tests E2E (Étape 1)
+ *
+ * Utilise Testcontainers pour lancer un vrai conteneur PostgreSQL pendant les tests.
+ * Le conteneur est déclaré static → il démarre une seule fois pour toute la suite
+ * de tests (gain de temps, isolation garantie).
+ *
+ * Prérequis : Docker doit être installé et démarré sur la machine.
+ *
  * Pourquoi Testcontainers plutôt que H2 ?
- * - H2 simule SQL mais ne se comporte pas exactement comme PostgreSQL
- *   (types de données différents, fonctions SQL absentes, comportements distincts).
- * - Testcontainers lancerait un VRAI conteneur PostgreSQL pendant les tests,
- *   ce qui garantirait une fidélité maximale avec l'environnement de production.
- * - Le conteneur serait statique : il démarrerait une seule fois pour toute la classe,
- *   ce qui éviterait de le relancer à chaque test (gain de temps).
+ *  - H2 simule SQL mais ne se comporte pas exactement comme PostgreSQL :
+ *    types de données différents (ex: JSONB, UUID), fonctions absentes,
+ *    comportements SQL divergents sur les contraintes ou les index.
+ *  - Testcontainers lance un VRAI PostgreSQL en Docker, garantissant
+ *    une fidélité maximale avec l'environnement de production.
+ *  - Le conteneur est détruit automatiquement après les tests.
  *
  * Quand H2 reste approprié ?
- * - Pour les tests unitaires rapides qui ne testent que la logique JPA simple
- *   (findById, save...) sans requêtes SQL spécifiques à PostgreSQL.
+ *  - Tests unitaires de Repository (@DataJpaTest) qui ne testent que
+ *    des opérations CRUD simples sans SQL spécifique à PostgreSQL.
+ *  - Tests très rapides où la fidélité production n'est pas critique.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Testcontainers
 public abstract class AbstractIntegrationTest {
-    // Simplifié pour utiliser H2 configuré dans application.properties
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer<?> postgres =
+            new PostgreSQLContainer<>("postgres:16-alpine");
 }

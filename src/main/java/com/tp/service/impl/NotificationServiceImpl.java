@@ -8,10 +8,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class NotificationServiceImpl implements NotificationService {
-
     @Override
     public void envoyerEmail(String email, String message) {
-        // Implémentation simple pour le démonstration
-        System.out.println("Email envoyé à " + email + ": " + message);
+        System.out.println("Email envoyé à " + email + " : " + message);
     }
 }
